@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## 2026-04-24
+
+### Added 
+
+- Add skill for reading from, and writing to logseq journal files and pages.
+- Add skill for generating daily, weekly, and monthly summaries of timesheets.
+

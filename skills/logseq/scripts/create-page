@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Usage: create-page <name> [<content>]
+
+Creates a Logseq page. If content is provided it is written into the first block.
+
+Environment:
+  LOGSEQ_API_TOKEN  required
+  LOGSEQ_API_URL    optional, defaults to http://localhost:12315
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+API_URL = os.environ.get("LOGSEQ_API_URL", "http://localhost:12315").rstrip("/") + "/api"
+TOKEN = os.environ.get("LOGSEQ_API_TOKEN", "")
+
+
+def call(method, args):
+    if not TOKEN:
+        sys.exit("error: LOGSEQ_API_TOKEN is not set")
+    body = json.dumps({"method": method, "args": args}).encode()
+    req = urllib.request.Request(API_URL, data=body, headers={
+        "Authorization": f"Bearer {TOKEN}",
+        "Content-Type": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        sys.exit(f"error: HTTP {e.code} — {e.read().decode()}")
+    except OSError as e:
+        sys.exit(f"error: cannot reach Logseq API at {API_URL} — {e}")
+
+
+if len(sys.argv) < 2:
+    print(__doc__.strip())
+    sys.exit(1)
+
+name = sys.argv[1]
+content = sys.argv[2] if len(sys.argv) > 2 else None
+
+page = call("logseq.Editor.createPage", [name, {}, {"createFirstBlock": bool(content)}])
+if content and page:
+    blocks = call("logseq.Editor.getPageBlocksTree", [name])
+    if blocks:
+        call("logseq.Editor.updateBlock", [blocks[0]["uuid"], content])
+
+print(json.dumps(page, indent=2))
